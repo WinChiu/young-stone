@@ -49,7 +49,6 @@ void main(){
 const SIM_FS = `precision mediump float;
 varying vec2 uv;
 uniform sampler2D src;uniform vec2 pt;uniform vec2 d;uniform float rad;uniform float asp;uniform float mode;
-float dec(float c){return (c-128./255.)*2.;}
 void main(){
   vec2 v0=(texture2D(src,uv).rg-128./255.)*2.;
   vec2 nv;

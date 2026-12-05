@@ -159,8 +159,7 @@ section {
 #feature-2,
 #menu,
 #contact,
-#nav.container,
-#footer {
+#nav.container {
   @include lr-padding;
 }
 // === section 區塊統一設定 ===
@@ -1138,47 +1137,6 @@ nav {
   }
   @media (max-width: 480px) {
     display: flex;
-  }
-}
-#footer {
-  width: 100%;
-  height: fit-content;
-  padding: 32px 48px 16px 48px;
-  @include flex(column, flex-start, center, 16px);
-  background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)), url('../asset/bg-image.webp');
-  background-repeat: repeat;
-  img {
-    height: 48px;
-  }
-  p {
-    font-size: 1rem;
-    color: $color-gray;
-    text-align: center;
-  }
-  .portfolio-link {
-    color: $color-gray;
-  }
-  @media screen and (max-width: 768px) {
-    padding: 32px 24px 16px 24px;
-  }
-  @media screen and (max-width: 480px) {
-    padding: 32px 16px 16px 16px;
-  }
-  p {
-    font-size: 0.875rem;
-  }
-}
-// === img fade in animation === //
-.scroll-fade-in {
-  opacity: 0;
-  transform: translateY(30px) scale(0.95);
-  transition:
-    opacity 0.5s ease-out,
-    transform 0.5s ease-out;
-
-  &.in-view {
-    opacity: 1;
-    transform: translateY(0) scale(1);
   }
 }
 
@@ -2665,15 +2623,6 @@ svg.active .svg-elem-28 {
     transform: scale(1) rotate(0);
   }
 }
-@keyframes ys-loader-heat {
-  0%,
-  100% {
-    filter: drop-shadow(0 0 0 rgba(234, 85, 5, 0));
-  }
-  50% {
-    filter: drop-shadow(0 0 22px rgba(234, 85, 5, 0.75));
-  }
-}
 @keyframes ys-loader-shake {
   0%,
   100% {
@@ -2771,33 +2720,10 @@ svg.active .svg-elem-28 {
   .ys-slam, .ys-rise, .ys-brush { animation: none; }
 }
 
-/* ===== Loader eraser ===== */
-.ys-eraser {
-  position: fixed;
-  z-index: 10001;
-  left: 0;
-  top: 0;
-  width: 150px;
-  height: 64px;
-  margin: -32px 0 0 -75px;
-  pointer-events: none;
-  will-change: transform;
-  background: linear-gradient(#b9814a 0 44%, #1f2a24 44% 100%);
-  border: 3px solid #0b0b0b;
-  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.5);
-}
-.ys-eraser::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(255, 255, 255, 0.14) 9px 11px);
-  clip-path: inset(44% 0 0 0);
-}
 
 /* Until the loader is done, only the slab (page background) is visible */
 html:not(.ys-ready) .ys-nav,
-html:not(.ys-ready) main,
-html:not(.ys-ready) #footer {
+html:not(.ys-ready) main {
   visibility: hidden;
 }
 
