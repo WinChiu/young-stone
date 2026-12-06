@@ -1,6 +1,6 @@
 // Page loader: branding-iron stamp slam + scatter-brush progress bar + chalkboard-eraser wipe.
 import { STAMP } from './rough-border.js?v=5';
-import { startSmoke } from './smoke.js?v=22';
+import { startSmoke } from './smoke.js?v=23';
 import { stampPuffs } from './puffs.js';
 
 const loader = document.getElementById('page-loader');

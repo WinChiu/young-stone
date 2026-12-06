@@ -2876,3 +2876,27 @@ html.ys-popup #billboard {
 .ys-contact > .ys-copy {
   position: relative;
 }
+
+/* iOS Safari: the page extends under the bottom toolbar (viewport-fit=cover), so keep content and the
+   fixed nav clear of the notch / home-indicator areas */
+main.ys {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (max-width: 768px) {
+  .ys-nav {
+    padding-top: calc(22 * var(--u) + env(safe-area-inset-top, 0px));
+  }
+}
+body::after {
+  height: 100lvh;
+}
+
+/* the line above the contact section just sits there: no reveal animation */
+.ys-contact > .ys-divider {
+  animation: none;
+}
+
+/* iOS Safari: cover the area under the bottom toolbar too while loading */
+#page-loader {
+  height: 100lvh;
+}

@@ -80,7 +80,7 @@ export function startSmoke() {
   const cv = document.createElement('canvas');
   cv.id = 'ys-smoke';
   cv.setAttribute('aria-hidden', 'true');
-  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20001;';
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100lvh;pointer-events:none;z-index:20001;';
   const gl = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
   if (!gl) return null;
   const shader = (type, src) => {
