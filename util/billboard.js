@@ -43,10 +43,4 @@ document.addEventListener('DOMContentLoaded', () => {
       closeBillboard();
     }
   });
-
-  const bottomBar = document.getElementById('franchise-bottom-bar');
-  const bottomBarClose = bottomBar?.querySelector('.franchise-bottom-close');
-  bottomBarClose?.addEventListener('click', () => {
-    bottomBar.remove();
-  });
 });

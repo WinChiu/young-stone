@@ -2,46 +2,57 @@
 // - the mouse pushes the smoke along (desktop)
 // Returns a controller, or null when WebGL is unavailable (caller keeps the CSS fallback).
 const VS = 'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
-const FS = `precision mediump float;
-varying vec2 uv;
+const PREC = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+`;
+const NOISE = `float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+float fbm(vec2 p,int oct){float v=0.,a=.5;for(int i=0;i<4;i++){if(i>=oct)break;v+=a*n(p);p=p*2.02+vec2(17.3,9.1);a*=.5;}return v;}
+`;
+// Wispy threads: ridged noise stretched vertically makes fine rising filaments on top of the advected density.
+const FS = PREC + `varying vec2 uv;
 uniform vec2 r;uniform float t;
 uniform sampler2D dye;uniform float cover;uniform float gain;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(17.3,9.1);a*=.5;}return v;}
+` + NOISE + `
 void main(){
   float asp=r.x/r.y;
+  // the smoke ceiling wanders: some columns billow up higher, others sink back, and it drifts over time
+  float vary=.4+.8*n(vec2(uv.x*asp*2.,t*.22))+.55*n(vec2(uv.x*asp*5.5,7.-t*.35));
+  float plume=smoothstep(cover*vary,.0,uv.y);
+  if(plume<=0.){gl_FragColor=vec4(0.);return;}
   float D=texture2D(dye,uv).r;
-  // fine wispy detail rides along with the (advected) density
-  vec2 p=vec2(uv.x*asp,uv.y)*vec2(3.2,2.6)-vec2(0.,t*.09);
-  float e=fbm(p+1.6*vec2(fbm(p+3.1),fbm(p-4.7)));
-  float dens=D*(.75+.5*e);
-  float plume=smoothstep(cover,.0,uv.y);
-  float a=clamp(dens*plume,0.,1.)*gain;
-  vec3 col=mix(vec3(.42,.42,.43),vec3(.9,.9,.92),smoothstep(.25,.85,e));
-  gl_FragColor=vec4(col*a,a);
+  // soft billows: moderately domain-warped fbm (Quilez-style f(p+k*q)), near-isotropic and low frequency,
+  // then a soft threshold so thick puffs and thin hazy gaps alternate (no ridged/stretched noise = no streaks)
+  vec2 p=vec2(uv.x*asp*2.4,uv.y*2.1-t*.2);
+  vec2 q=vec2(fbm(p+vec2(0.,t*.05),3),fbm(p+vec2(5.2,1.3-t*.04),3));
+  float e=fbm(p+1.9*q,4);
+  float th=smoothstep(.28,.82,e);
+  float dens=D*(.18+1.05*th);
+  float al=clamp(dens*plume,0.,1.)*gain;
+  vec3 col=mix(vec3(.46,.46,.48),vec3(.9,.9,.93),th);
+  gl_FragColor=vec4(col*al,al);
 }`;
 
 // density advection: smoke rises, is carried by the pointer's velocity field, and is fed from the bottom
-const DYE_FS = `precision mediump float;
-varying vec2 uv;
-uniform sampler2D src;uniform sampler2D vel;uniform float t;uniform float asp;uniform float emit;uniform float height;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+vec2(17.3,9.1);a*=.5;}return v;}
+const DYE_FS = PREC + `varying vec2 uv;
+uniform sampler2D src;uniform sampler2D vel;uniform float t;uniform float asp;uniform float emit;uniform float height;uniform float k;uniform float keep;
+` + NOISE + `
 void main(){
   vec2 v=(texture2D(vel,uv).rg-128./255.)*2.;
-  // buoyancy + slow billowing drift + tilt wind + pointer velocity
-  float wob=n(vec2(uv.x*asp*2.2,uv.y*2.+t*.25))-.5;
-  vec2 u=vec2(wob*.0045,.0021*(.6+.8*uv.y))+v*vec2(1./asp,1.)*.022;
+  // strong buoyancy + curling drift + pointer velocity (k = elapsed frames, so speed is frame-rate independent)
+  float wob=n(vec2(uv.x*asp*3.5,uv.y*2.5+t*.45))-.5;
+  vec2 u=(vec2(wob*.007,.0046*(.7+.8*uv.y))+v*vec2(1./asp,1.)*.022)*k;
   float d=texture2D(src,uv-u).r;
-  d=max(d*.989-.0014,0.);
-  // fresh smoke welling up along the bottom edge
-  float src_=.55+.45*fbm(vec2(uv.x*asp*5.5,-t*.18)+vec2(0.,t*.05)); // fairly even along the whole width
+  d=max(d*keep-.0016*k,0.);
+  // fresh smoke welling up along the bottom edge, in separate threads
+  float src_=.25+.75*n(vec2(uv.x*asp*3.4,t*.4));
+  src_*=.55+.9*n(vec2(uv.x*asp*2.4,t*.3+3.)); // stronger and weaker stretches along the bottom
   float band=exp(-uv.y*(6./max(height,.15)));
-  d=min(d+src_*band*.06*emit,1.);
+  d=min(d+src_*src_*band*.075*emit*k,1.);
   gl_FragColor=vec4(d,0.,0.,1.);
 }`;
 
@@ -92,7 +103,7 @@ export function startSmoke() {
     return { pr, u };
   };
   const smokeP = program(FS, ['r', 't', 'dye', 'cover', 'gain']);
-  const dyeP = program(DYE_FS, ['src', 'vel', 't', 'asp', 'emit', 'height']);
+  const dyeP = program(DYE_FS, ['src', 'vel', 't', 'asp', 'emit', 'height', 'k', 'keep']);
   const simP = program(SIM_FS, ['src', 'pt', 'd', 'rad', 'asp', 'mode']);
   if (!smokeP || !simP || !dyeP) return null;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -140,7 +151,7 @@ export function startSmoke() {
   };
 
   const t0 = performance.now();
-  const dyePass = (now, asp) => {
+  const dyePass = (now, asp, k) => {
     gl.useProgram(dyeP.pr);
     gl.bindFramebuffer(gl.FRAMEBUFFER, DB.fb);
     gl.viewport(0, 0, N, N);
@@ -154,6 +165,8 @@ export function startSmoke() {
     gl.uniform1f(dyeP.u.asp, asp);
     gl.uniform1f(dyeP.u.emit, Math.min(1, S.gain / 0.65 + 0.02));
     gl.uniform1f(dyeP.u.height, S.cover);
+    gl.uniform1f(dyeP.u.k, k);
+    gl.uniform1f(dyeP.u.keep, Math.pow(0.99, k));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     [DA, DB] = [DB, DA];
     gl.activeTexture(gl.TEXTURE0);
@@ -179,27 +192,40 @@ export function startSmoke() {
   }, { passive: true });
   document.addEventListener('pointerleave', () => { lastX = null; });
 
+  // phones: lower render resolution, 30fps cap, and no velocity-field work (there is no pointer to push the smoke)
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const sc = coarse ? 0.3 : 0.45;
+  const minDt = coarse ? 30 : 0;
+  let last = performance.now(), velIdle = 999;
+  let stopped = false;
   const draw = (now) => {
+    if (stopped) return;
     requestAnimationFrame(draw);
-    if (document.hidden) return;
+    if (document.hidden || now - last < minDt) return;
+    const k = Math.min((now - last) / 16.667, 3);
+    last = now;
     const asp = cv.clientWidth / Math.max(1, cv.clientHeight);
-    // 1) update velocity field
-    simPass(0, [0, 0], [0, 0], asp);
-    for (const s of splats.splice(0, 24)) simPass(1, [s.x, s.y], [s.dx, s.dy], asp);
-    // 2) advect + feed smoke density (after the S ramp below is updated)
-    const sc = 0.45;
+    // 1) update velocity field (skipped while it has fully faded)
+    if (splats.length) velIdle = 0;
+    if (velIdle < 140) {
+      simPass(0, [0, 0], [0, 0], asp);
+      for (const s of splats.splice(0, 24)) simPass(1, [s.x, s.y], [s.dx, s.dy], asp);
+      velIdle++;
+    }
+    // 2) advect + feed smoke density
     const w = Math.max(2, Math.round(cv.clientWidth * sc)), h = Math.max(2, Math.round(cv.clientHeight * sc));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     if (!settled) {
-      // loading: smoke slowly wells up from the bottom and thickens
-      const k = Math.min((now - tStart) / 4200, 1), e = k * k * (3 - 2 * k);
-      S.cover = 0.1 + 0.68 * e;
-      S.gain = 0.65 * e;
+      // loading: smoke wells up from the bottom and thickens
+      const kk = Math.min((now - tStart) / 3000, 1), e = kk * kk * (3 - 2 * kk);
+      S.cover = 0.1 + 0.18 * e; // same height as the settled band
+      S.gain = 0.6 * e;
     } else {
-      S.cover += (S.coverT - S.cover) * 0.03;
-      S.gain += (S.gainT - S.gain) * 0.03;
+      const f = 1 - Math.pow(0.97, k);
+      S.cover += (S.coverT - S.cover) * f;
+      S.gain += (S.gainT - S.gain) * f;
     }
-    dyePass(now, asp);
+    dyePass(now, asp, k);
     gl.useProgram(smokeP.pr);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
@@ -216,6 +242,14 @@ export function startSmoke() {
 
   return {
     // after the loader: smoke settles into a lower, subtler band along the bottom
-    settle() { settled = true; cv.style.zIndex = '1500'; /* below the franchise strip (2000) and popup */ S.coverT = 0.28; S.gainT = 0.6; },
+    settle() {
+      if (coarse) {
+        // phones: the smoke only belongs to the loading screen; fade it out, then stop rendering entirely
+        cv.style.transition = 'opacity 0.9s ease-out';
+        cv.style.opacity = '0';
+        setTimeout(() => { stopped = true; cv.remove(); }, 1000);
+        return;
+      }
+      settled = true; cv.style.zIndex = '1500'; /* below the franchise strip (2000) and popup */ S.coverT = 0.28; S.gainT = 0.6; },
   };
 }

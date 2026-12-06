@@ -266,56 +266,6 @@ $billboard-z: 2100; // 高於 page-loader
   }
 }
 
-#franchise-bottom-bar {
-  position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  z-index: 2000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0.5rem 0.75rem;
-  background: #d83f0d;
-
-  p {
-    flex: 1;
-    margin: 0;
-    color: $color-white;
-    font-family: 'ZevHeiTC', 'GenKiGothic2TW-R', sans-serif;
-    font-size: 1rem;
-    line-height: 1.2;
-    text-align: center;
-  }
-  a {
-    color: $color-white;
-    text-decoration: underline;
-  }
-
-  @media (max-width: 768px) {
-    p {
-      font-size: 0.625rem;
-    }
-  }
-
-  .franchise-bottom-close {
-    flex: 0 0 24px;
-    width: 24px;
-    height: 24px;
-    border: none;
-    background: transparent;
-    color: $color-white;
-    cursor: pointer;
-    font-size: 1.25rem;
-    line-height: 1.25rem;
-    transition: transform 0.15s ease;
-
-    &:hover {
-      transform: scale(1.2);
-    }
-  }
-}
 // === Page 設定 ===
 #landing {
   width: 100%;
@@ -1521,7 +1471,7 @@ svg.active .svg-elem-28 {
   width: calc(267 * var(--u));
   aspect-ratio: 1;
   object-fit: cover;
-  box-shadow: 4.5px 4.5px 6.5px rgba(35, 24, 21, 0.88);
+  filter: drop-shadow(4.5px 4.5px 6.5px rgba(35, 24, 21, 0.88)); // follows the dish outline, not the square image box
   transform: translate3d(0, var(--py), 0) rotate(var(--rot));
   will-change: transform;
 }
@@ -1751,8 +1701,8 @@ svg.active .svg-elem-28 {
 .ys-usda {
   position: absolute;
   z-index: 2;
-  left: calc(1205 * var(--u));
-  top: calc(50 * var(--u));
+  left: calc(1110 * var(--u));
+  top: calc(63 * var(--u));
   width: calc(158 * var(--u));
   transform: rotate(-9.2deg);
 }
@@ -1868,7 +1818,7 @@ svg.active .svg-elem-28 {
 .ys-contact-head {
   display: flex;
   align-items: center;
-  gap: calc(16 * var(--u));
+  gap: calc(32 * var(--u));
 }
 .ys-contact-head h3 {
   font-family: 'ZevHeiTC', sans-serif;
@@ -1879,7 +1829,7 @@ svg.active .svg-elem-28 {
 }
 .ys-social {
   display: flex;
-  gap: 0;
+  gap: calc(12 * var(--u));
 }
 .ys-social img {
   display: block;
@@ -1919,21 +1869,15 @@ svg.active .svg-elem-28 {
 
 /* rough brush borders (Figma scatter brush) */
 .rough {
+  color: #fff;
   position: absolute;
   display: block;
   pointer-events: none;
   z-index: 3;
   overflow: visible;
 }
-.rough svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: #fff;
-}
-.rough--orange svg {
-  fill: #ea5505;
+.rough--orange {
+  color: #ea5505;
 }
 .ys-polaroid {
   position: absolute;
@@ -2047,6 +1991,24 @@ svg.active .svg-elem-28 {
   height: calc(36 * var(--u));
   width: auto;
 }
+.ys-nav-links {
+  display: flex;
+  align-items: center;
+  gap: calc(28 * var(--u));
+}
+.ys-nav-link {
+  font-family: 'ZevHeiTC', sans-serif;
+  font-weight: 700;
+  font-size: calc(17 * var(--u));
+  line-height: 1.6;
+  color: #fff;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ys-nav-link:hover,
+.ys-nav-link:focus-visible {
+  color: #f4c256;
+}
 .ys-nav-cta {
   position: relative;
   background: #ea5505;
@@ -2152,7 +2114,7 @@ svg.active .svg-elem-28 {
   }
   .ys-usda {
     left: calc(271 * var(--u));
-    top: calc(33 * var(--u));
+    top: calc(236 * var(--u));
     width: calc(95 * var(--u));
   }
   .ys-popular {
@@ -2261,7 +2223,21 @@ svg.active .svg-elem-28 {
     padding: calc(22 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u)) calc(16 * var(--u));
   }
   .ys-nav-logo img {
-    height: calc(32 * var(--u));
+    height: calc(26 * var(--u));
+  }
+  .ys-nav {
+    background: linear-gradient(
+      to top,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.62) 30%,
+      rgba(0, 0, 0, 0.94) 100%
+    );
+  }
+  .ys-nav-links {
+    gap: calc(14 * var(--u));
+  }
+  .ys-nav-link {
+    font-size: calc(12.5 * var(--u));
   }
   .ys-nav-cta {
     padding: calc(2 * var(--u)) calc(8 * var(--u));
@@ -2362,6 +2338,7 @@ svg.active .svg-elem-28 {
   }
   .ys-volcano .ys-polaroid {
     left: calc(-21.6 * var(--u));
+    top: calc(28 * var(--u));
   }
   .ys-volcano .ys-text {
     top: calc(347.7 * var(--u));
@@ -2372,6 +2349,7 @@ svg.active .svg-elem-28 {
   }
   .ys-buffet .ys-polaroid-stack {
     left: calc(-19.9 * var(--u));
+    top: calc(28 * var(--u));
     width: calc(430 * var(--u));
     height: calc(286.9 * var(--u));
   }
@@ -2410,7 +2388,7 @@ svg.active .svg-elem-28 {
     margin-top: calc(56 * var(--u));
   }
   .ys-contact {
-    padding: calc(42 * var(--u)) calc(26 * var(--u)) calc(94 * var(--u));
+    padding: calc(42 * var(--u)) calc(26 * var(--u)) calc(24 * var(--u));
   }
   .ys-contact-grid {
     padding-left: 0;
@@ -2727,8 +2705,7 @@ html:not(.ys-ready) main {
   visibility: hidden;
 }
 
-html:not(.ys-popup) #billboard,
-html:not(.ys-popup) #franchise-bottom-bar {
+html:not(.ys-popup) #billboard {
   visibility: hidden;
 }
 
@@ -2805,7 +2782,7 @@ html:not(.ys-popup) #franchise-bottom-bar {
 
 /* copyright line sits directly under the contact block (footer removed) */
 .ys-contact {
-  padding-bottom: calc(40 * var(--u));
+  padding-bottom: calc(24 * var(--u));
 }
 .ys .ys-copy {
   margin: calc(72 * var(--u)) 0 0;
@@ -2849,18 +2826,53 @@ html:not(.ys-popup) #franchise-bottom-bar {
   opacity: 0;
 }
 
-/* mobile Safari clipped the polaroids' top edge once the transform animation ended:
-   on small screens they fade in with no transform at all */
-@keyframes ys-fade {
+@media (max-width: 768px) {
+  /* any running/held animation promotes the polaroid to its own layer sized to the unrotated box, which
+     clips the rotated photo's top-left corner in iOS Safari: no animation at all on phones */
+  .ys-polaroid.ys-slam {
+    animation: none;
+  }
+  .marquee {
+    z-index: 0;
+  }
+  .ys-volcano,
+  .ys-buffet {
+    z-index: 1;
+  }
+}
+
+/* franchise popup: the generic slam made the bright poster snap in at full opacity within ~50ms (a white flash);
+   fade the dim veil in first and let the card ease in without overshoot */
+@keyframes ys-veil {
   from { opacity: 0; }
 }
+@keyframes ys-pop {
+  from { opacity: 0; }
+}
+html.ys-popup #billboard {
+  animation: ys-veil 0.45s ease-out;
+}
+#billboard .billboard-card.ys-slam {
+  animation-name: ys-pop;
+  animation-duration: 0.5s;
+  animation-timing-function: ease-out;
+  animation-delay: 0.12s;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ys-popup #billboard,
+  #billboard .billboard-card.ys-slam {
+    animation: none;
+  }
+}
+
 @media (max-width: 768px) {
-  .ys-polaroid.ys-slam {
-    animation-name: ys-fade;
-    animation-duration: 0.5s;
-    animation-timing-function: ease-out;
+  .ys-divider--tail {
+    display: none;
   }
-  #franchise-bottom-bar p {
-    font-size: 0.72rem;
-  }
+}
+
+/* the contact section's lightening veil (::before) was painting over its static title and copyright: lift them above it */
+.ys-contact > .ys-title,
+.ys-contact > .ys-copy {
+  position: relative;
 }

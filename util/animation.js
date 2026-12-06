@@ -1,5 +1,5 @@
 import { stampPuffs } from './puffs.js';
-import { rollReveal } from './roller.js?v=5';
+import { rollReveal } from './roller.js?v=6';
 // Unified entrance system: three rough "American" moves — slam, rise, brush.
 // Elements start paused on their first keyframe; once the loader is gone AND
 // the element is on screen, `is-in` lets the CSS animation run.
@@ -42,6 +42,17 @@ function start() {
         );
         return false;
       }
+      // a feature's top and bottom divider lines are revealed together, when the feature itself comes into view
+      if (el.classList.contains('ys-divider')) {
+        const nb = [el.previousElementSibling, el.nextElementSibling].filter((n) => n && n.classList.contains('ys-feature'));
+        if (nb.length) {
+          if (Math.min(...nb.map((n) => n.getBoundingClientRect().top)) < vh * 0.8) {
+            el.classList.add('is-in');
+            return false;
+          }
+          return true;
+        }
+      }
       const r = el.getBoundingClientRect();
       const fixed = getComputedStyle(el).position === 'fixed';
       if (el.classList.contains('ys-roll')) {
@@ -63,9 +74,6 @@ function start() {
       return true;
     });
     if (again && pending.length !== before) check(false); // a badge may have been waiting on text that just came in
-    if (!pending.length) {
-      /* listeners are cheap; left in place */
-    }
   };
   window.addEventListener('scroll', () => check(), { passive: true });
   window.addEventListener('resize', () => check());
