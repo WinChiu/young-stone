@@ -2329,7 +2329,6 @@ svg.active .svg-elem-28 {
   }
   .ys-contact-head h3 {
     font-size: calc(28 * var(--u));
-    flex: 1;
   }
   .ys-contact-info ul {
     padding-left: calc(24 * var(--u));
