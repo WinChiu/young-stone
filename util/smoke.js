@@ -1,12 +1,11 @@
 // Persistent realistic smoke along the bottom of the page: WebGL domain-warped fractal noise.
-// - mouse pushes / parts the smoke (desktop)
-// - device tilt makes it sway, shaking the phone puffs it sideways (mobile)
+// - the mouse pushes the smoke along (desktop)
 // Returns a controller, or null when WebGL is unavailable (caller keeps the CSS fallback).
 const VS = 'attribute vec2 a;varying vec2 uv;void main(){uv=a*.5+.5;gl_Position=vec4(a,0.,1.);}';
 const FS = `precision mediump float;
 varying vec2 uv;
 uniform vec2 r;uniform float t;
-uniform sampler2D dye;uniform float tilt;uniform float cover;uniform float gain;
+uniform sampler2D dye;uniform float cover;uniform float gain;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
@@ -15,7 +14,7 @@ void main(){
   float asp=r.x/r.y;
   float D=texture2D(dye,uv).r;
   // fine wispy detail rides along with the (advected) density
-  vec2 p=vec2(uv.x*asp,uv.y)*vec2(3.2,2.6)-vec2(tilt*.4,t*.09);
+  vec2 p=vec2(uv.x*asp,uv.y)*vec2(3.2,2.6)-vec2(0.,t*.09);
   float e=fbm(p+1.6*vec2(fbm(p+3.1),fbm(p-4.7)));
   float dens=D*(.75+.5*e);
   float plume=smoothstep(cover,.0,uv.y);
@@ -27,7 +26,7 @@ void main(){
 // density advection: smoke rises, is carried by the pointer's velocity field, and is fed from the bottom
 const DYE_FS = `precision mediump float;
 varying vec2 uv;
-uniform sampler2D src;uniform sampler2D vel;uniform float t;uniform float asp;uniform float emit;uniform float height;uniform float tilt;
+uniform sampler2D src;uniform sampler2D vel;uniform float t;uniform float asp;uniform float emit;uniform float height;
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
@@ -36,7 +35,7 @@ void main(){
   vec2 v=(texture2D(vel,uv).rg-128./255.)*2.;
   // buoyancy + slow billowing drift + tilt wind + pointer velocity
   float wob=n(vec2(uv.x*asp*2.2,uv.y*2.+t*.25))-.5;
-  vec2 u=vec2(wob*.0045+tilt*.0025,.0021*(.6+.8*uv.y))+v*vec2(1./asp,1.)*.022;
+  vec2 u=vec2(wob*.0045,.0021*(.6+.8*uv.y))+v*vec2(1./asp,1.)*.022;
   float d=texture2D(src,uv-u).r;
   d=max(d*.989-.0014,0.);
   // fresh smoke welling up along the bottom edge
@@ -92,8 +91,8 @@ export function startSmoke() {
     names.forEach((k) => (u[k] = gl.getUniformLocation(pr, k)));
     return { pr, u };
   };
-  const smokeP = program(FS, ['r', 't', 'dye', 'tilt', 'cover', 'gain']);
-  const dyeP = program(DYE_FS, ['src', 'vel', 't', 'asp', 'emit', 'height', 'tilt']);
+  const smokeP = program(FS, ['r', 't', 'dye', 'cover', 'gain']);
+  const dyeP = program(DYE_FS, ['src', 'vel', 't', 'asp', 'emit', 'height']);
   const simP = program(SIM_FS, ['src', 'pt', 'd', 'rad', 'asp', 'mode']);
   if (!smokeP || !simP || !dyeP) return null;
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -155,13 +154,12 @@ export function startSmoke() {
     gl.uniform1f(dyeP.u.asp, asp);
     gl.uniform1f(dyeP.u.emit, Math.min(1, S.gain / 0.65 + 0.02));
     gl.uniform1f(dyeP.u.height, S.cover);
-    gl.uniform1f(dyeP.u.tilt, S.tilt);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     [DA, DB] = [DB, DA];
     gl.activeTexture(gl.TEXTURE0);
   };
 
-  const S = { tilt: 0, tiltT: 0, cover: 0.1, coverT: 0.78, gain: 0, gainT: 0.65 };
+  const S = { cover: 0.1, coverT: 0.78, gain: 0, gainT: 0.65 };
   let settled = false;
   const tStart = performance.now();
   const splats = []; // queued {x,y,dx,dy}
@@ -181,37 +179,6 @@ export function startSmoke() {
   }, { passive: true });
   document.addEventListener('pointerleave', () => { lastX = null; });
 
-  // phone: tilt sways the smoke, a shake kicks a puff sideways from the bottom
-  let lastAx = 0;
-  const onTilt = (e) => {
-    if (e.gamma != null) S.tiltT = Math.max(-1, Math.min(1, e.gamma / 35));
-  };
-  const onMotion = (e) => {
-    const a = e.accelerationIncludingGravity;
-    if (!a || a.x == null) return;
-    const jerk = a.x - lastAx;
-    lastAx = a.x;
-    if (Math.abs(jerk) > 2.5) {
-      const dir = -Math.sign(jerk);
-      for (let i = 0; i < 6; i++) {
-        splats.push({ x: 0.15 + (i / 5) * 0.7, y: 0.12 + Math.random() * 0.2, dx: dir * 0.45, dy: 0.25 });
-      }
-    }
-  };
-  const bindMotion = () => {
-    window.addEventListener('deviceorientation', onTilt, { passive: true });
-    window.addEventListener('devicemotion', onMotion, { passive: true });
-  };
-  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-    const ask = () => {
-      DeviceOrientationEvent.requestPermission().then((r) => r === 'granted' && bindMotion()).catch(() => {});
-      DeviceMotionEvent.requestPermission?.().catch(() => {});
-    };
-    window.addEventListener('touchend', ask, { once: true });
-  } else if ('ondeviceorientation' in window) {
-    bindMotion();
-  }
-
   const draw = (now) => {
     requestAnimationFrame(draw);
     if (document.hidden) return;
@@ -223,7 +190,6 @@ export function startSmoke() {
     const sc = 0.45;
     const w = Math.max(2, Math.round(cv.clientWidth * sc)), h = Math.max(2, Math.round(cv.clientHeight * sc));
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    S.tilt += (S.tiltT - S.tilt) * 0.06;
     if (!settled) {
       // loading: smoke slowly wells up from the bottom and thickens
       const k = Math.min((now - tStart) / 4200, 1), e = k * k * (3 - 2 * k);
@@ -242,7 +208,6 @@ export function startSmoke() {
     gl.uniform1i(smokeP.u.dye, 0);
     gl.uniform2f(smokeP.u.r, w, h);
     gl.uniform1f(smokeP.u.t, (now - t0) / 1000);
-    gl.uniform1f(smokeP.u.tilt, S.tilt);
     gl.uniform1f(smokeP.u.cover, S.cover);
     gl.uniform1f(smokeP.u.gain, S.gain);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

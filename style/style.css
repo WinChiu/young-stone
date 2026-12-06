@@ -3012,3 +3012,19 @@ html:not(.ys-popup) #franchise-bottom-bar {
 .ys-feature-bg.ys-roll:not(.is-in) {
   opacity: 0;
 }
+
+/* mobile Safari clipped the polaroids' top edge once the transform animation ended:
+   on small screens they fade in with no transform at all */
+@keyframes ys-fade {
+  from { opacity: 0; }
+}
+@media (max-width: 768px) {
+  .ys-polaroid.ys-slam {
+    animation-name: ys-fade;
+    animation-duration: 0.5s;
+    animation-timing-function: ease-out;
+  }
+  #franchise-bottom-bar p {
+    font-size: 0.72rem;
+  }
+}
