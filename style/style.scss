@@ -2433,6 +2433,8 @@ svg.active .svg-elem-28 {
   background-color: #0b0b0b;
   background-image: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url("../asset/bg-image.webp");
   background-repeat: repeat;
+  box-sizing: border-box;
+  padding-bottom: calc(100lvh - 100svh); /* background reaches under the toolbar; content centres in the visible area */
 }
 .ys-loader-stage {
   position: relative;
