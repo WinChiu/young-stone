@@ -34,12 +34,10 @@ if (loader) {
   window.addEventListener('ys-ready', unlock, { once: true });
   setTimeout(unlock, 20000); // safety net
 
-  // ---- smoke: persistent WebGL smoke that survives the wipe (CSS bubbles are the fallback) ----
-  const smokeHost = loader.querySelector('.ys-loader-smoke');
+  // ---- smoke: persistent WebGL smoke that survives the wipe ----
   const smoke = reduce ? null : startSmoke();
   const stampEl = loader.querySelector('.ys-loader-stamp');
   if (!reduce && stampEl) setTimeout(() => stampPuffs(stampEl, { count: 18, size: 54, reach: 90 }), 450);
-  if (smoke) smokeHost?.classList.add('is-gl');
 
   // ---- scatter-brush bar (same stamp as the borders) ----
   const track = loader.querySelector('.ys-loader-track');
