@@ -2122,11 +2122,13 @@ svg.active .svg-elem-28 {
   display: block;
   width: 100%;
 }
-.ys-menu-frame--stack {
+.ys-menu-frame--page {
   width: calc(595 * var(--u));
+  transition: transform 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
-.ys-menu-frame--stack a + a {
-  margin-top: -2px;
+@media (hover: hover) {
+  .ys-menu-frame--page:nth-child(odd):hover { transform: rotate(-2deg); }
+  .ys-menu-frame--page:nth-child(even):hover { transform: rotate(2deg); }
 }
 
 /* top bar (Figma: logo + booking button over a fade) */
@@ -2377,7 +2379,7 @@ svg.active .svg-elem-28 {
     height: calc(4 * var(--u));
     margin: calc(-2 * var(--u)) 0;
   }
-  .ys-menu-frame--stack {
+  .ys-menu-frame--page {
     width: calc(342 * var(--u));
   }
   .ys-nav {
@@ -2419,11 +2421,13 @@ svg.active .svg-elem-28 {
 }
 .marquee--eat {
   --t: 0;
-  height: calc(125 * var(--u));
+  height: calc(270 * var(--u));
+  margin-top: calc(-90 * var(--u));
+  margin-bottom: calc(-55 * var(--u));
 }
 .marquee--eat .marquee-track {
-  --rot: 0deg;
-  top: 0;
+  --rot: -5deg;
+  top: calc(140 * var(--u));
 }
 .ys-volcano {
   margin-top: calc(-44.3 * var(--u));
@@ -2489,6 +2493,8 @@ svg.active .svg-elem-28 {
   .marquee--eat {
     --t: 0.07;
     height: calc(var(--w) * var(--t) + var(--fs) * 1.5);
+    margin-top: 0;
+    margin-bottom: 0;
   }
   .marquee--eat .marquee-track {
     --rot: -3.99deg;
@@ -2630,16 +2636,6 @@ svg.active .svg-elem-28 {
   opacity: 0;
   animation: ys-loader-rise 0.4s 0.9s ease-out forwards;
 }
-.ys-loader-label i {
-  font-style: normal;
-  animation: ys-loader-dot 1.2s infinite;
-}
-.ys-loader-label i:nth-of-type(2) {
-  animation-delay: 0.2s;
-}
-.ys-loader-label i:nth-of-type(3) {
-  animation-delay: 0.4s;
-}
 .ys-loader-bar {
   --p: 0%;
   position: relative;
@@ -2734,15 +2730,6 @@ svg.active .svg-elem-28 {
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-@keyframes ys-loader-dot {
-  0%,
-  100% {
-    opacity: 0.2;
-  }
-  50% {
-    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2845,10 +2832,14 @@ html:not(.ys-popup) #billboard {
   from { translate: calc(var(--out, 460) * var(--u, 1px)) 0; rotate: 4deg; }
 }
 .ys-hero-photo { --out: 505; }
-.ys-hero-plate { --out: 810; }
+/* desktop: the wooden board drops in from above the top edge */
+.ys-hero-plate { --out: 340; animation-name: ys-push-down; }
+@keyframes ys-push-down {
+  from { translate: 0 calc(var(--out, 340) * -1 * var(--u, 1px)); rotate: -3deg; }
+}
 @media (max-width: 768px) {
   .ys-hero-photo { --out: 240; }
-  .ys-hero-plate { --out: -412; }
+  .ys-hero-plate { --out: -412; animation-name: ys-push; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ys-stamp, .ys-push { animation: none; }
