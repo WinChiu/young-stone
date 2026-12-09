@@ -2128,9 +2128,6 @@ svg.active .svg-elem-28 {
 .ys-menu-frame--stack a + a {
   margin-top: -2px;
 }
-.ys-menu-frame--poster {
-  width: calc(630 * var(--u));
-}
 
 /* top bar (Figma: logo + booking button over a fade) */
 .ys-nav {
@@ -2380,8 +2377,7 @@ svg.active .svg-elem-28 {
     height: calc(4 * var(--u));
     margin: calc(-2 * var(--u)) 0;
   }
-  .ys-menu-frame--stack,
-  .ys-menu-frame--poster {
+  .ys-menu-frame--stack {
     width: calc(342 * var(--u));
   }
   .ys-nav {
